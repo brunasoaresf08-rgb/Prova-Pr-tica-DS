@@ -1,0 +1,55 @@
+<meta charset="utf-8">
+<a href="/dashboard.html">Voltar</a>
+<h3>Agendamentos</h3>
+
+<form id="f">
+  <input id="data" type="datetime-local" required>
+  <input id="motivo" placeholder="Motivo da consulta" required>
+  <select id="pet" required></select>
+  <button>Agendar</button>
+</form>
+
+<table border="1" id="tb"></table>
+
+<script>
+  if (!localStorage.token) location.href = '/login.html';
+  const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.token };
+  const api = async (u, m, b) => {
+    const r = await fetch(u, { method: m, headers: h, body: b && JSON.stringify(b) });
+    if (r.status === 401) location.href = '/login.html?erro=expirado';
+    const d = await r.json();
+    if (!r.ok) { alert(d.erro || 'Erro ao salvar'); throw new Error(); }
+    return d;
+  };
+
+  async function load() {
+    const [pets, ags] = await Promise.all([api('/api/pets'), api('/api/agendamentos')]);
+    pet.innerHTML = '<option value="">Selecione o pet...</option>' +
+      pets.map(p => `<option value="${p.id_pet}">${p.nome} (${p.tutor_nome})</option>`).join('');
+
+    tb.innerHTML = '<tr><th>Data/Hora</th><th>Motivo</th><th>Pet</th><th>Tutor (CPF / Tel)</th><th>Remarcar</th></tr>' +
+      ags.map(a => {
+        const dt = new Date(a.data_agendamento);
+        const local = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        return `<tr>
+          <td>${dt.toLocaleString('pt-BR')}</td>
+          <td>${a.motivo}</td>
+          <td>${a.pet_nome} (${a.especie})</td>
+          <td>${a.tutor_nome} - ${a.tutor_cpf} / ${a.tutor_telefone}</td>
+          <td><input type="datetime-local" id="d${a.id_agendamento}" value="${local}"> <button onclick="remarcar(${a.id_agendamento})">Salvar</button></td>
+        </tr>`;
+      }).join('');
+  }
+
+  async function remarcar(id) {
+    await api('/api/agendamentos/' + id, 'PUT', { data_agendamento: document.getElementById('d' + id).value });
+    load();
+  }
+
+  f.onsubmit = async e => {
+    e.preventDefault();
+    await api('/api/agendamentos', 'POST', { data_agendamento: data.value, motivo: motivo.value, id_pet: pet.value });
+    f.reset(); load();
+  };
+  load();
+</script>

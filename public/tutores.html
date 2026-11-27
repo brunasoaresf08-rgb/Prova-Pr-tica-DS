@@ -1,0 +1,54 @@
+<meta charset="utf-8">
+<a href="/dashboard.html">Voltar</a>
+<h3>Tutores</h3>
+
+<form id="f">
+  <input type="hidden" id="id">
+  <input id="nome" placeholder="Nome" required>
+  <input id="cpf" placeholder="CPF" required>
+  <input id="tel" placeholder="Telefone" required>
+  <input id="email" type="email" placeholder="E-mail">
+  <button>Salvar</button>
+</form>
+
+<form id="fb">
+  <input id="q" placeholder="Buscar...">
+  <button>Buscar</button>
+  <button type="button" onclick="q.value='';load()">Todos</button>
+</form>
+
+<table border="1" id="tb"></table>
+
+<script>
+  if (!localStorage.token) location.href = '/login.html';
+  const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.token };
+  const api = async (u, m, b) => {
+    const r = await fetch(u, { method: m, headers: h, body: b && JSON.stringify(b) });
+    if (r.status === 401) location.href = '/login.html?erro=expirado';
+    const d = await r.json();
+    if (!r.ok) { alert(d.erro || 'Erro ao salvar'); throw new Error(); }
+    return d;
+  };
+  let lista = [];
+
+  async function load(t = '') {
+    lista = await api('/api/tutores?busca=' + encodeURIComponent(t));
+    tb.innerHTML = '<tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>E-mail</th><th>Ação</th></tr>' +
+      lista.map((x, i) => `<tr><td>${x.nome}</td><td>${x.cpf}</td><td>${x.telefone}</td><td>${x.email || '-'}</td><td><button onclick="ed(${i})">Editar</button></td></tr>`).join('');
+  }
+
+  function ed(i) {
+    const x = lista[i];
+    id.value = x.id_tutor; nome.value = x.nome; cpf.value = x.cpf; tel.value = x.telefone; email.value = x.email || '';
+  }
+
+  fb.onsubmit = e => { e.preventDefault(); load(q.value); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    await api(id.value ? '/api/tutores/' + id.value : '/api/tutores', id.value ? 'PUT' : 'POST', {
+      nome: nome.value, cpf: cpf.value, telefone: tel.value, email: email.value
+    });
+    f.reset(); id.value = ''; load();
+  };
+  load();
+</script>

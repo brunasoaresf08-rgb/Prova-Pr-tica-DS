@@ -1,0 +1,24 @@
+<meta charset="utf-8">
+<h3>Painel Principal</h3>
+<p>Bem-vindo(a), <strong id="nome"></strong></p>
+
+<nav>
+  <a href="/tutores.html">Tutores</a> |
+  <a href="/pets.html">Pets</a> |
+  <a href="/agendamentos.html">Agendamentos</a> |
+  <button onclick="sair()">Sair</button>
+</nav>
+
+<script>
+  const token = localStorage.getItem('token');
+  if (!token) location.href = '/login.html';
+
+  fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } })
+    .then(r => r.status === 401 ? location.href = '/login.html?erro=expirado' : r.json())
+    .then(d => { if (d && d.usuario) nome.textContent = d.usuario.nome; });
+
+  function sair() {
+    localStorage.removeItem('token');
+    location.href = '/login.html';
+  }
+</script>
